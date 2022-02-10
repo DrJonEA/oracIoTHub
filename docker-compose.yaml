@@ -4,21 +4,22 @@ services:
   emqx1:
     image: emqx/emqx:latest
     environment:
-      - "EMQX_NAME=emqxRad"
+      - "EMQX_NAME=emqx-${OracEnv}"
       - "EMQX_HOST=emqx.io"
       - "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
       - "EMQX_LOADED_PLUGINS=emqx_recon,emqx_retainer,emqx_management,emqx_dashboard,emqx_auth_mysql"
       - "EMQX_MQTT__ALLOW_ANONYMOUS=false"
       - "EMQX_allow_anonymous=false"
-      - "EMQX_auth__mysql__server=nas3.local.jondurrant.com:3307"
+      - "EMQX_auth__mysql__server=${OracDBServ}"
       - "EMQX_auth__mysql__pool=8"
-      - "EMQX_auth__mysql__username=oracrad"
-      - "EMQX_auth__mysql__password=Hm4CeqH7hkUf"
-      - "EMQX_auth__mysql__database=OracRad"
+      - "EMQX_auth__mysql__username=${OracDBUser}"
+      - "EMQX_auth__mysql__password=${OracDBPasswd}"
+      - "EMQX_auth__mysql__database=${OracDBSchema}"
       - "EMQX_auth__mysql__timeout=10s"
       - "EMQX_auth__mysql__password_hash=sha256"
       - "EMQX_ACL_NOMATCH=deny"
       - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$all' or clientid = '%c'"
+      - "EMQX_dashboard__default_user__password=${ENQXPasswd}"
     ports:
       - "28083:18083"
       - "28883:8883"
