@@ -1,0 +1,3 @@
+[submodule "TwinThingPyMQTT"]
+	path = TwinThingPyMQTT
+	url = https://github.com/jondurrant/TwinThingPyMQTT

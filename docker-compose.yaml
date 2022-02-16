@@ -10,7 +10,7 @@ services:
       - "EMQX_LOADED_PLUGINS=emqx_recon,emqx_retainer,emqx_management,emqx_dashboard,emqx_auth_mysql"
       - "EMQX_MQTT__ALLOW_ANONYMOUS=false"
       - "EMQX_allow_anonymous=false"
-      - "EMQX_auth__mysql__server=${OracDBServ}"
+      - "EMQX_auth__mysql__server=${OracDBServ}:${OracDBPort}"
       - "EMQX_auth__mysql__pool=8"
       - "EMQX_auth__mysql__username=${OracDBUser}"
       - "EMQX_auth__mysql__password=${OracDBPasswd}"
@@ -42,6 +42,27 @@ services:
       proxy-bridge:
         aliases:
         - proxy
+        
+        
+  twinmgt:
+    image: jon/twinmgr
+    build:
+      context: ./TwinThingPyMQTT/
+      dockerfile: Dockerfile
+    environment:
+      - "MQTT_USER=${MQTTUser}"
+      - "MQTT_PASSWD=${MQTTPasswd}"
+      - "MQTT_HOST=${MQTTServ}"
+      - "MQTT_PORT=${MQTTPort}"
+      - "TWIN_DB_USER=${OracDBUser}"
+      - "TWIN_DB_PASSWD=${OracDBPasswd}"
+      - "TWIN_DB_HOST=${OracDBServ}"
+      - "TWIN_DB_PORT=${OracDBPort}"
+      - "TWIN_DB_SCHEMA=${OracDBSchema}"
+    networks:
+      proxy-bridge:
+        aliases:
+        - twinmgr
       
 networks:
   proxy-bridge:
