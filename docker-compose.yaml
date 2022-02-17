@@ -34,8 +34,8 @@ services:
       args:                                                                      
         WebCerts: "${WebCerts}"
     ports:
-      - "80:1080"
-      - "443:1443"
+      - "1080:80"
+      - "1443:443"
       - "1883:1883"
       - "8883:8883"
     networks:
