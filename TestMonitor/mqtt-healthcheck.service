@@ -1,0 +1,11 @@
+[Unit]
+Description=MQTT environment health checks (pytest)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mqtt-healthcheck
+EnvironmentFile=/etc/mqtt-healthcheck/env
+WorkingDirectory=/opt/mqtt-healthcheck
+ExecStart=/opt/mqtt-healthcheck/run_healthcheck.sh
