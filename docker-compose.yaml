@@ -1,4 +1,3 @@
-version: '3'
 
 services:
   emqx1:
@@ -19,7 +18,7 @@ services:
       - "EMQX_auth__mysql__timeout=10s"
       - "EMQX_auth__mysql__password_hash=sha256"
       - "EMQX_ACL_NOMATCH=deny"
-      - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$all' or clientid = '%c'"
+      - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$$all' or clientid = '%c'"
       - "EMQX_dashboard__default_user__password=${ENQXPasswd}"   #UNKNOWN
     networks:
       proxy-bridge:
@@ -51,8 +50,8 @@ services:
       context: ./TwinThingPyMQTT/
       dockerfile: Dockerfile
     environment:
-      - "MQTT_USER=${MQTTUser}"
-      - "MQTT_PASSWD=${MQTTPasswd}"
+      - "MQTT_USER=${MQTTTwinMgrUser}"
+      - "MQTT_PASSWD=${MQTTTwinMgrPasswd}"
       - "MQTT_HOST=${MQTTServ}"
       - "MQTT_PORT=${MQTTPort}"
       - "TWIN_DB_USER=${OracDBUser}"
@@ -64,7 +63,29 @@ services:
       proxy-bridge:
         aliases:
         - twinmgr
-      
+
+  testmonitor:
+    build:
+      context: ./TestMonitor
+      dockerfile: Dockerfile
+    environment:
+      - "MQTT_HOST=${MQTTServ}"
+      - "MQTT_PORT=${MQTTPort}"
+      - "MQTT_USER=${MQTTMonitorUser}"
+      - "MQTT_PASSWD=${MQTTMonitorPasswd}"
+      - "MQTT_USE_TLS=false"
+      - "MQTT_CLIENT=${MQTTMonitorClient}"
+      - "MQTT_CONNECT_TIMEOUT=10"
+    volumes:
+      - ./TestMonitor:/app/TestMonitor
+    networks:
+      proxy-bridge:
+        aliases:
+        - testmonitor
+    depends_on:
+      - emqx1
+    restart: unless-stopped
+
 networks:
   proxy-bridge:
     driver: bridge  

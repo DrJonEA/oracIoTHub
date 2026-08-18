@@ -253,7 +253,7 @@ def mqtt_client(mqtt_config, request):
 @pytest.fixture(scope="session")
 def test_topic_root(mqtt_config):
     return os.environ.get(
-        "MQTT_TEST_TOPIC_ROOT", f"TNG/monitor/{mqtt_config['client_id_prefix']}"
+        "MQTT_TEST_TOPIC_ROOT", f"TNG/monitor"
     )
     
     
