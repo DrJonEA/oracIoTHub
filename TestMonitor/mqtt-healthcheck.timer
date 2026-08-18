@@ -1,0 +1,11 @@
+[Unit]
+Description=Run MQTT health checks every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=10s
+Unit=mqtt-healthcheck.service
+
+[Install]
+WantedBy=timers.target
