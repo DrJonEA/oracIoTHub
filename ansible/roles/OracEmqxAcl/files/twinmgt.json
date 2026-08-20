@@ -1,0 +1,22 @@
+[
+	{
+	  "topic": "GRP/+/TWIN/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "TNG/+/STATE/UPD",
+	  "action": "sub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "TNG/+/TWIN/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	"topic": "TNG/+/LC/#",
+	"action": "sub",
+	"access": "allow"
+	}
+]

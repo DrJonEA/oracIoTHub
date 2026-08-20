@@ -1,0 +1,17 @@
+[
+	{
+	  "topic": "GRP/ALL/TPC/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "TNG/+/TPC/PONG",
+	  "action": "sub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "TNG/+/TPC/PING",
+	  "action": "pub",
+	  "access": "allow"
+	}
+]

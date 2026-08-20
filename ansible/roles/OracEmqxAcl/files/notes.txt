@@ -1,0 +1,14 @@
+
+
+TNG:
+PS:GRP/ALL/#
+PS:TNG/$id/#
+
+LSABER:
+PS:GRP/saber/#
+
+LSABERMGR:
+PUB:TNG/{Group}/STATE/GET
+PUB:TNG/{Group}/STATE/SET
+SUB:TNG/{Group}/STATE/UPD
+PS:GRP/saber/#

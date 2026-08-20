@@ -1,0 +1,32 @@
+---   
+- name: Include vars of DB
+  hosts: "*"
+  gather_facts: false
+  tasks:
+    - include_vars: ../vars/env.yml
+    - include_vars: ../vars/vault_env.yml
+    - include_vars: ../vars/db.yml
+    - include_vars: ../vars/vault_db.yml
+
+
+- hosts: OracIoTHub
+  gather_facts: false
+  roles:
+    - role: OracIotHub
+      OracProject: "oracIoTHub"
+      OracRepo: "ssh://nas4/volume1/Git/oracIoTHub"
+      OracRelease: "{{ FOracRelease }}"
+      OracDev: "{{ FOracDev }}"
+      OracEnv: "{{ FOracEnv }}"
+      OracCAName: "{{ FOracCAName }}"
+      OracDBServ: "{{ db.host }}"
+      OracDBPort: "{{ db.port }}"
+      OracDBUser: "{{ db.user }}"
+      OracDBPasswd: "{{ db.passwd }}"
+      OracDBSchema: "{{ db.name }}"
+      ENQXPasswd: "{{ FENQXPasswd }}"
+      MQTTTwinMgtUser: "twinmgt"
+      MQTTMonitorUser: "monitor"
+      MQTTServ: "emqx1"
+      MQTTPort: "1883"
+      LOGLEVEL: "INFO"

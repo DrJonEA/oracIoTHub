@@ -1,0 +1,275 @@
+---
+- name: Check required variables
+  fail: msg="Variable '{{ item }}' is not defined"
+  when: lookup('vars', item, default=none) is none
+  with_items: 
+    - OracProject
+    - OracRepo
+    - OracRelease
+    - OracEnv
+    - OracDBServ
+    - OracDBPort
+    - OracDBUser
+    - OracDBPasswd
+    - OracDBSchema
+    - OracCAName
+    - ENQXPasswd
+    - MQTTTwinMgtUser
+    - MQTTMonitorUser
+    - MQTTServ
+    - MQTTPort
+
+- name: Create temporary sql file
+  delegate_to: localhost
+  connection: local
+  ansible.builtin.tempfile:
+    state: file
+    suffix: sql
+  register: makeTables
+  
+- name: Move SQL file
+  delegate_to: localhost
+  connection: local
+  ansible.builtin.copy:
+    src: makeTables.sql 
+    dest: "{{ makeTables.path }}" 
+    mode: '0644'  
+
+- name: Add use line to correct DB
+  delegate_to: localhost
+  connection: local
+  ansible.builtin.lineinfile:
+    path: "{{ makeTables.path }}" 
+    regexp: '^USE'
+    line: "USE {{ OracDBSchema }};"
+
+#- name: Ensure PyMySQL is available
+#  delegate_to: localhost
+#  connection: local
+#  ansible.builtin.pip:
+#    name: PyMySQL
+#    state: present
+
+#- name: Build Table - if missing
+#  delegate_to: localhost
+#  connection: local
+#  community.mysql.mysql_db:
+#    login_host: "{{ OracDBServ }}"
+#    login_user: "{{ OracDBUser }}"
+#    login_password: "{{ OracDBPasswd }}"
+#    login_port: "{{ OracDBPort }}"
+#    state: import
+#    name: all
+#    target: "{{ makeTables.path }}"
+
+- name: Create database
+  delegate_to: localhost
+  connection: local
+  #ansible.mysql.mysql_db:
+  ansible.mariadb.mariadb_db:
+    login_host: "{{ OracDBServ }}"
+    login_user: "{{ OracDBUser }}"
+    login_password: "{{ OracDBPasswd }}"
+    login_port: "{{ OracDBPort }}"
+    name: "{{ OracDBSchema }}"
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+    state: present
+
+- name: "Build Table - if missing(mysql_db)"
+  delegate_to: localhost
+  connection: local
+  #ansible.mysql.mysql_db:
+  ansible.mariadb.mariadb_db:
+    login_host: "{{ OracDBServ }}"
+    login_user: "{{ OracDBUser }}"
+    login_password: "{{ OracDBPasswd }}"
+    login_port: "{{ OracDBPort }}"
+    name: "{{ OracDBSchema }}"
+    state: import
+    target: "{{ makeTables.path }}"
+    
+- name: Remove temp sql file
+  delegate_to: localhost
+  connection: local
+  ansible.builtin.file:
+    path: "{{ makeTables.path }}"
+    state: absent
+  when: makeTables.path is defined
+
+- name: Create MQTT Passwd
+  set_fact:
+    mqtt_passwd: "{{ pwd_alias }}"
+  vars:
+    pwd_alias: "{{ lookup('password', '/dev/null length=15 chars=ascii_letters') }}"
+  
+    
+- name: Purge ACL
+  include_role:
+    name: OracEmqxAcl
+  vars:
+    policy: "purge.json"
+    clientid: "{{ acl_clientid }}"
+    passwd: "{{ mqtt_passwd }}"
+    dbhost: "{{ OracDBServ }}"
+    dbuser: "{{ OracDBUser }}"
+    dbpasswd: "{{ OracDBPasswd }}"
+    dbport: "{{ OracDBPort }}"
+    dbname: "{{ OracDBSchema }}"
+  loop:
+    - "{{ MQTTTwinMgtUser }}"
+    - "{{ MQTTMonitorUser }}"
+    - "$all"
+  loop_control:
+    loop_var: acl_clientid
+
+- name: ALL Policy ACL
+  include_role:
+    name: OracEmqxAcl
+  vars:
+    policy: "all.json"
+    clientid: "$all"
+    passwd: "{{ mqtt_passwd }}"
+    dbhost: "{{ OracDBServ }}"
+    dbuser: "{{ OracDBUser }}"
+    dbpasswd: "{{ OracDBPasswd }}"
+    dbport: "{{ OracDBPort }}"
+    dbname: "{{ OracDBSchema }}"      
+  
+- name: Thing Policy ACL
+  include_role:
+    name: OracEmqxAcl
+  vars:
+    policy: "thing.json"
+    clientid: "{{ acl_clientid }}"
+    passwd: "{{ mqtt_passwd }}"
+    dbhost: "{{ OracDBServ }}"
+    dbuser: "{{ OracDBUser }}"
+    dbpasswd: "{{ OracDBPasswd }}"
+    dbport: "{{ OracDBPort }}"
+    dbname: "{{ OracDBSchema }}"
+  loop:
+    - "{{ MQTTTwinMgtUser }}"
+    - "{{ MQTTMonitorUser }}"
+  loop_control:
+    loop_var: acl_clientid
+
+- name: TwinMgt Policy ACL
+  include_role:
+    name: OracEmqxAcl
+  vars:
+    policy: "twinmgt.json"
+    clientid: "{{ MQTTTwinMgtUser }}"
+    passwd: "{{ mqtt_passwd }}"
+    dbhost: "{{ OracDBServ }}"
+    dbuser: "{{ OracDBUser }}"
+    dbpasswd: "{{ OracDBPasswd }}"
+    dbport: "{{ OracDBPort }}"
+    dbname: "{{ OracDBSchema }}"   
+    
+- name: Monitor Policy ACL
+  include_role:
+    name: OracEmqxAcl
+  vars:
+    policy: "pingall.json"
+    clientid: "{{ MQTTMonitorUser }}"
+    passwd: "{{ mqtt_passwd }}"
+    dbhost: "{{ OracDBServ }}"
+    dbuser: "{{ OracDBUser }}"
+    dbpasswd: "{{ OracDBPasswd }}"
+    dbport: "{{ OracDBPort }}"
+    dbname: "{{ OracDBSchema }}"   
+
+
+- name: Check if Release is a Dev Folder
+  ansible.builtin.stat:
+    path: "{{ OracDev }}"
+  register: DevRelease
+
+- name: Set AppName and Project Dir 
+  set_fact:
+    OracAppName: "{{ OracProject }}"
+    ProjectDir: "{{ OracRoot | default('/opt') }}/orac/{{ OracEnv }}/src/{{ OracProject }}/current"  
+  when: not DevRelease.stat.exists
+
+- name: Set AppName and Project Dir 
+  set_fact:
+    OracAppName: "{{ OracProject }}"
+    ProjectDir: "{{ OracDev }}"  
+  when:  DevRelease.stat.exists
+  
+- name: Clone project
+  include_role:
+    name: OracDeploy  
+  when: not DevRelease.stat.exists
+ 
+    
+- name: "Include OracEnvFacts for {{ OracEnv }}"
+  include_role:
+    name: OracEnvFacts   
+    public: true 
+
+#- name: Disrtibute Web Certificate
+#  ansible.builtin.copy:
+#    src: "/opt/orac/SHB/etc/keys.d/{{ inventory_hostname }}/web/{{ inventory_hostname }}.pem"
+#    dest: "{{ OracKeys }}/web-certs.pem"
+#    owner: piadmin
+#    group: piadmin
+#    mode: '0644'
+#    force: yes
+
+- name: Create a HAProxy directory if it does not exist
+  ansible.builtin.file:
+    path: "{{ ProjectDir }}/HAProxy/"
+    state: directory
+    mode: '0755'
+    owner: piadmin
+  
+- name: Distribute Web Certs to Docker
+  ansible.builtin.copy:
+    src: "/opt/orac/SHB/etc/keys.d/{{ inventory_hostname }}/web/{{ inventory_hostname }}.pem"
+    dest: "{{ ProjectDir }}/HAProxy/web-certs.pem"
+    owner: piadmin
+    mode: '0644'
+    force: yes
+    
+- name: Distribute MQTT Certs to Docker
+  ansible.builtin.copy:
+    src: "{{ OracEtcHome }}/keys.d/{{ inventory_hostname }}/{{ OracCAName }}/{{ inventory_hostname }}.pem"
+    dest: "{{ ProjectDir }}/HAProxy/mqtt-certs.pem"
+    owner: piadmin
+    mode: '0644'
+    force: yes
+
+    
+- name: Write env file for compose
+  ansible.builtin.copy:
+    dest: "{{ ProjectDir }}/.env"
+    content: |
+      OracEnv={{ OracEnv }}
+      OracDBServ={{ OracDBServ }}
+      OracDBPort={{ OracDBPort }}
+      OracDBUser={{ OracDBUser }}
+      OracDBPasswd={{ OracDBPasswd }}
+      OracDBSchema={{ OracDBSchema }}
+      ENQXPasswd={{ ENQXPasswd }}
+      WebCerts={{ OracKeys }}/web-certs.pem
+      MQTTTwinMgrUser={{ MQTTTwinMgtUser }}
+      MQTTTwinMgrPasswd={{ mqtt_passwd }}
+      MQTTMonitorUser={{ MQTTMonitorUser }}
+      MQTTMonitorClient={{ MQTTMonitorUser }}
+      MQTTMonitorPasswd={{ mqtt_passwd }}      
+      MQTTServ={{ MQTTServ }}
+      MQTTPort={{ MQTTPort }}
+      LOGLEVEL={{ LOGLEVEL }}
+    mode: '0600'
+
+- name: build containers
+  community.docker.docker_compose_v2:
+    project_src: "{{ ProjectDir }}"
+    #project_name: "{{ OracProject }}-{{ OracRelease }}"
+    project_name: "{{ (OracProject ~ '-' ~ OracRelease) | lower | replace('.', '_') }}"
+    build: always
+    state: present
+
+    
