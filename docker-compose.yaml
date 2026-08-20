@@ -1,31 +1,59 @@
 
 services:
-  emqx1:
+#  emqx1:
 #    image: emqx/emqx:latest
-    image: emqx/emqx:4.3.11
+#    image: emqx/emqx:4.3.11
+#      image: emqx/emqx-enterprise:6.2.2
+#    environment:
+#      - "EMQX_NAME=emqx-${OracEnv}"
+#      - "EMQX_HOST=emqx.io"
+#      - "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+#      - "EMQX_LOADED_PLUGINS=emqx_recon,emqx_retainer,emqx_management,emqx_dashboard,emqx_auth_mysql"
+#      - "EMQX_MQTT__ALLOW_ANONYMOUS=false"    #UNKNOWN
+#      - "EMQX_allow_anonymous=false"
+#      - "EMQX_auth__mysql__server=${OracDBServ}:${OracDBPort}"
+#      - "EMQX_auth__mysql__pool=8"
+#      - "EMQX_auth__mysql__username=${OracDBUser}"
+#      - "EMQX_auth__mysql__password=${OracDBPasswd}"
+#      - "EMQX_auth__mysql__database=${OracDBSchema}"
+#      - "EMQX_auth__mysql__timeout=10s"
+#      - "EMQX_auth__mysql__password_hash=sha256"
+#      - "EMQX_ACL_NOMATCH=deny"
+#      - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$$all' or clientid = '%c'"
+#      - "EMQX_dashboard__default_user__password=${ENQXPasswd}"   #UNKNOWN
+#    networks:
+#      proxy-bridge:
+#        aliases:
+#        - emqx1
+        
+  emqx1:
+    image: emqx/emqx-enterprise:6.2.2
     environment:
-      - "EMQX_NAME=emqx-${OracEnv}"
-      - "EMQX_HOST=emqx.io"
-      - "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-      - "EMQX_LOADED_PLUGINS=emqx_recon,emqx_retainer,emqx_management,emqx_dashboard,emqx_auth_mysql"
-      - "EMQX_MQTT__ALLOW_ANONYMOUS=false"    #UNKNOWN
-      - "EMQX_allow_anonymous=false"
-      - "EMQX_auth__mysql__server=${OracDBServ}:${OracDBPort}"
-      - "EMQX_auth__mysql__pool=8"
-      - "EMQX_auth__mysql__username=${OracDBUser}"
-      - "EMQX_auth__mysql__password=${OracDBPasswd}"
-      - "EMQX_auth__mysql__database=${OracDBSchema}"
-      - "EMQX_auth__mysql__timeout=10s"
-      - "EMQX_auth__mysql__password_hash=sha256"
-      - "EMQX_ACL_NOMATCH=deny"
-      - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$$all' or clientid = '%c'"
-      - "EMQX_dashboard__default_user__password=${ENQXPasswd}"   #UNKNOWN
+      - "EMQX_AUTHENTICATION__1__MECHANISM=password_based"
+      - "EMQX_AUTHENTICATION__1__BACKEND=mysql"
+      - "EMQX_AUTHENTICATION__1__SERVER=${OracDBServ}:${OracDBPort}"
+      - "EMQX_AUTHENTICATION__1__DATABASE=${OracDBSchema}"
+      - "EMQX_AUTHENTICATION__1__USERNAME=${OracDBUser}"
+      - "EMQX_AUTHENTICATION__1__PASSWORD=${OracDBPasswd}"
+      - "EMQX_AUTHENTICATION__1__POOL_SIZE=8"
+      - "EMQX_AUTHENTICATION__1__PASSWORD_HASH_ALGORITHM__NAME=sha256"
+      - "EMQX_AUTHENTICATION__1__PASSWORD_HASH_ALGORITHM__SALT_POSITION=suffix"
+      - "EMQX_AUTHENTICATION__1__QUERY=SELECT password AS password_hash, COALESCE(salt, '') AS salt, COALESCE(is_superuser, 0) AS is_superuser FROM mqtt_user WHERE username = $${username} LIMIT 1"
+      - "EMQX_AUTHORIZATION__NO_MATCH=deny"
+      - "EMQX_AUTHORIZATION__SOURCES__1__TYPE=mysql"
+      - "EMQX_AUTHORIZATION__SOURCES__1__SERVER=${OracDBServ}:${OracDBPort}"
+      - "EMQX_AUTHORIZATION__SOURCES__1__DATABASE=${OracDBSchema}"
+      - "EMQX_AUTHORIZATION__SOURCES__1__USERNAME=${OracDBUser}"
+      - "EMQX_AUTHORIZATION__SOURCES__1__PASSWORD=${OracDBPasswd}"
+      - "EMQX_AUTHORIZATION__SOURCES__1__POOL_SIZE=8"
+      - "EMQX_AUTHORIZATION__SOURCES__1__QUERY=SELECT CASE WHEN allow = 1 THEN 'allow' ELSE 'deny' END AS permission, CASE access WHEN 1 THEN 'subscribe' WHEN 2 THEN 'publish' ELSE 'all' END AS action, topic, ipaddr AS ipaddress FROM mqtt_acl WHERE (username = $${username} OR username = '$$all' OR clientid = $${clientid} OR clientid = '$$all') AND NOT (allow = 0 AND topic = '#') ORDER BY CASE WHEN topic = '#' THEN 1 ELSE 0 END"
+      - "EMQX_DASHBOARD__DEFAULT_PASSWORD=${ENQXPasswd}"
     networks:
       proxy-bridge:
         aliases:
         - emqx1
-        
-     
+
+
   proxy:
     image: jon/haproxy
     build: 
