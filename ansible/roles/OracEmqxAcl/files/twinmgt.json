@@ -18,5 +18,10 @@
 	"topic": "TNG/+/LC/#",
 	"action": "sub",
 	"access": "allow"
+	},
+	{
+	"topic": "TNG/+/STATE/#",
+	"action": "pubsub",
+	"access": "allow"
 	}
 ]

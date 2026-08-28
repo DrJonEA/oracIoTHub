@@ -18,6 +18,7 @@
     - MQTTMonitorUser
     - MQTTServ
     - MQTTPort
+    - mqtt_shadow_key
 
 - name: Create temporary sql file
   delegate_to: localhost
@@ -42,25 +43,6 @@
     path: "{{ makeTables.path }}" 
     regexp: '^USE'
     line: "USE {{ OracDBSchema }};"
-
-#- name: Ensure PyMySQL is available
-#  delegate_to: localhost
-#  connection: local
-#  ansible.builtin.pip:
-#    name: PyMySQL
-#    state: present
-
-#- name: Build Table - if missing
-#  delegate_to: localhost
-#  connection: local
-#  community.mysql.mysql_db:
-#    login_host: "{{ OracDBServ }}"
-#    login_user: "{{ OracDBUser }}"
-#    login_password: "{{ OracDBPasswd }}"
-#    login_port: "{{ OracDBPort }}"
-#    state: import
-#    name: all
-#    target: "{{ makeTables.path }}"
 
 - name: Create database
   delegate_to: localhost
@@ -97,20 +79,13 @@
     state: absent
   when: makeTables.path is defined
 
-- name: Create MQTT Passwd
-  set_fact:
-    mqtt_passwd: "{{ pwd_alias }}"
-  vars:
-    pwd_alias: "{{ lookup('password', '/dev/null length=15 chars=ascii_letters') }}"
-  
-    
 - name: Purge ACL
   include_role:
     name: OracEmqxAcl
   vars:
     policy: "purge.json"
     clientid: "{{ acl_clientid }}"
-    passwd: "{{ mqtt_passwd }}"
+    env_key: "{{ acl_clientid }}"
     dbhost: "{{ OracDBServ }}"
     dbuser: "{{ OracDBUser }}"
     dbpasswd: "{{ OracDBPasswd }}"
@@ -129,7 +104,7 @@
   vars:
     policy: "all.json"
     clientid: "$all"
-    passwd: "{{ mqtt_passwd }}"
+    env_key: "$all"
     dbhost: "{{ OracDBServ }}"
     dbuser: "{{ OracDBUser }}"
     dbpasswd: "{{ OracDBPasswd }}"
@@ -142,7 +117,7 @@
   vars:
     policy: "thing.json"
     clientid: "{{ acl_clientid }}"
-    passwd: "{{ mqtt_passwd }}"
+    env_key: "{{ acl_clientid }}"
     dbhost: "{{ OracDBServ }}"
     dbuser: "{{ OracDBUser }}"
     dbpasswd: "{{ OracDBPasswd }}"
@@ -160,7 +135,7 @@
   vars:
     policy: "twinmgt.json"
     clientid: "{{ MQTTTwinMgtUser }}"
-    passwd: "{{ mqtt_passwd }}"
+    env_key: "{{ MQTTTwinMgtUser }}"
     dbhost: "{{ OracDBServ }}"
     dbuser: "{{ OracDBUser }}"
     dbpasswd: "{{ OracDBPasswd }}"
@@ -173,7 +148,7 @@
   vars:
     policy: "pingall.json"
     clientid: "{{ MQTTMonitorUser }}"
-    passwd: "{{ mqtt_passwd }}"
+    env_key: "{{ MQTTMonitorUser }}"
     dbhost: "{{ OracDBServ }}"
     dbuser: "{{ OracDBUser }}"
     dbpasswd: "{{ OracDBPasswd }}"
@@ -255,10 +230,10 @@
       ENQXPasswd={{ ENQXPasswd }}
       WebCerts={{ OracKeys }}/web-certs.pem
       MQTTTwinMgrUser={{ MQTTTwinMgtUser }}
-      MQTTTwinMgrPasswd={{ mqtt_passwd }}
+      MQTTTwinMgrPasswd={{ mqtt_passwords[MQTTTwinMgtUser] }}
       MQTTMonitorUser={{ MQTTMonitorUser }}
       MQTTMonitorClient={{ MQTTMonitorUser }}
-      MQTTMonitorPasswd={{ mqtt_passwd }}      
+      MQTTMonitorPasswd={{ mqtt_passwords[MQTTMonitorUser] }}      
       MQTTServ={{ MQTTServ }}
       MQTTPort={{ MQTTPort }}
       LOGLEVEL={{ LOGLEVEL }}

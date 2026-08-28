@@ -12,13 +12,57 @@
     - dbport
     - dbname
     - policy
-    - passwd
+    - mqtt_shadow_key
     
     
 - name: Default clientid
   set_fact:
     clientid: "{{ inventory_hostname }}"
   when: clientid is not defined
+
+- name: Ensure MQTT password storage column exists
+  delegate_to: 127.0.0.1
+  ansible.mariadb.mariadb_query:
+    login_db: "{{ dbname }}"
+    login_host: "{{ dbhost }}"
+    login_password: "{{ dbpasswd }}"
+    login_port: "{{ dbport }}"
+    login_user: "{{ dbuser }}"
+    query:
+      - ALTER TABLE mqtt_user ADD COLUMN IF NOT EXISTS `shadow` varchar(100) DEFAULT NULL
+  no_log: true
+
+- name: Look up existing MQTT password
+  delegate_to: 127.0.0.1
+  ansible.mariadb.mariadb_query:
+    login_db: "{{ dbname }}"
+    login_host: "{{ dbhost }}"
+    login_password: "{{ dbpasswd }}"
+    login_port: "{{ dbport }}"
+    login_user: "{{ dbuser }}"
+    query:
+      - SELECT COALESCE(CAST(AES_DECRYPT(FROM_BASE64(`shadow`), "{{ mqtt_shadow_key }}") AS CHAR), `shadow`) AS shadow FROM mqtt_user WHERE `username` = "{{ clientid }}" LIMIT 1
+  register: mqtt_password_lookup
+  when: passwd is not defined or passwd | length == 0
+  no_log: true
+
+- name: Use supplied or stored MQTT password
+  ansible.builtin.set_fact:
+    mqtt_passwd: "{{ passwd | default(mqtt_password_lookup.query_result[0][0].shadow | default(''), true) }}"
+  no_log: true
+
+- name: Generate MQTT password when none exists
+  ansible.builtin.set_fact:
+    mqtt_passwd: "{{ lookup('password', '/dev/null length=15 chars=ascii_letters,digits') }}"
+  when: mqtt_passwd | length == 0
+  no_log: true
+
+- name: Remember MQTT password for Compose environment
+  ansible.builtin.set_fact:
+    mqtt_passwords: "{{ mqtt_passwords | default({}) | combine({clientid: mqtt_passwd}) }}"
+  no_log: true
+
+
         
 - name: Remove old policies and user
   delegate_to: 127.0.0.1
@@ -39,7 +83,7 @@
   delegate_to: 127.0.0.1
   vars:
     clientid: "{{ clientid }}"
-    password: "{{ passwd | hash('sha256') }}"
+    password: "{{ mqtt_passwd | hash('sha256') }}"
   #ansible.mysql.mysql_query:
   ansible.mariadb.mariadb_query:
     login_db: "{{ dbname }}"
@@ -48,8 +92,9 @@
     login_port: "{{ dbport }}"
     login_user: "{{ dbuser }}"
     query:
-      - INSERT INTO mqtt_user (`username`, `password`, `is_superuser`, `created`) VALUES ("{{ clientid }}", "{{ password }}", 0, NOW())
+      - INSERT INTO mqtt_user (`username`, `password`, `shadow`, `is_superuser`, `created`) VALUES ("{{ clientid }}", "{{ password }}", TO_BASE64(AES_ENCRYPT("{{ mqtt_passwd }}", "{{ mqtt_shadow_key }}")), 0, NOW())
     single_transaction: yes
+  no_log: true
   when: policy == "purge.json"
 
 
