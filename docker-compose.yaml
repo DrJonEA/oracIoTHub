@@ -9,7 +9,7 @@ services:
       - "EMQX_HOST=emqx.io"
       - "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
       - "EMQX_LOADED_PLUGINS=emqx_recon,emqx_retainer,emqx_management,emqx_dashboard,emqx_auth_mysql"
-      - "EMQX_MQTT__ALLOW_ANONYMOUS=false"    #UNKNOWN
+      - "EMQX_MQTT__ALLOW_ANONYMOUS=false"    
       - "EMQX_allow_anonymous=false"
       - "EMQX_auth__mysql__server=${OracDBServ}:${OracDBPort}"
       - "EMQX_auth__mysql__pool=8"
@@ -20,7 +20,7 @@ services:
       - "EMQX_auth__mysql__password_hash=sha256"
       - "EMQX_ACL_NOMATCH=deny"
       - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$all' or clientid = '%c'"
-      - "EMQX_dashboard__default_user__password=${ENQXPasswd}"   #UNKNOWN
+      - "EMQX_dashboard__default_user__password=${ENQXPasswd}"   
     networks:
       proxy-bridge:
         aliases:
