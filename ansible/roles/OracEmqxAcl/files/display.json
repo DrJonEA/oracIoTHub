@@ -1,0 +1,12 @@
+[
+	{
+	  "topic": "drjonea/display/#",
+	  "action": "sub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "drjonea/sensor/cosmic/$CLIENTID",
+	  "action": "pub",
+	  "access": "allow"
+	}
+]

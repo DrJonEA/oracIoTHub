@@ -1,0 +1,12 @@
+[
+	{
+	  "topic": "GRP/saber/TPC/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "GRP/ALL/TPC/ALERT",
+	  "action": "sub",
+	  "access": "allow"
+	}
+]

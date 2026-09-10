@@ -1,0 +1,17 @@
+[
+	{
+	  "topic": "drjonea/display/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "drjonea/sensor/#",
+	  "action": "sub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "home/display",
+	  "action": "pubsub",
+	  "access": "allow"
+	}
+]

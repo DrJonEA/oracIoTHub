@@ -1,0 +1,7 @@
+[
+	{
+	  "topic": "GRP/ALL/TPC/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	}
+]

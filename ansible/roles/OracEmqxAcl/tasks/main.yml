@@ -1,0 +1,75 @@
+---
+- name: Check required variables
+  delegate_to: localhost
+  connection: local
+  fail:
+    msg: "Variable '{{ item }}' is not defined"
+  when: lookup('vars', item, default=none) is none
+  with_items:
+    - dbhost
+    - dbuser
+    - dbpasswd
+    - dbport
+    - dbname
+    - policy
+    - passwd
+    
+    
+- name: Default clientid
+  set_fact:
+    clientid: "{{ inventory_hostname }}"
+  when: clientid is not defined
+        
+- name: Remove old policies and user
+  delegate_to: 127.0.0.1
+  #ansible.mysql.mysql_query:
+  ansible.mariadb.mariadb_query:
+    login_db: "{{ dbname }}"
+    login_host: "{{ dbhost }}"
+    login_password: "{{ dbpasswd }}"
+    login_port: "{{ dbport }}"
+    login_user: "{{ dbuser }}"
+    query:
+      - delete from mqtt_acl  where `clientid`="{{ clientid }}"
+      - delete from mqtt_user  where `username`="{{ clientid }}"
+    single_transaction: yes
+  when: policy == "purge.json"
+   
+- name: Add User
+  delegate_to: 127.0.0.1
+  vars:
+    clientid: "{{ clientid }}"
+    password: "{{ passwd | hash('sha256') }}"
+  #ansible.mysql.mysql_query:
+  ansible.mariadb.mariadb_query:
+    login_db: "{{ dbname }}"
+    login_host: "{{ dbhost }}"
+    login_password: "{{ dbpasswd }}"
+    login_port: "{{ dbport }}"
+    login_user: "{{ dbuser }}"
+    query:
+      - INSERT INTO mqtt_user (`username`, `password`, `is_superuser`, `created`) VALUES ("{{ clientid }}", "{{ password }}", 0, NOW())
+    single_transaction: yes
+  when: policy == "purge.json"
+
+
+ 
+- name: Add Policy
+  delegate_to: 127.0.0.1
+  vars:
+    actionList: {sub: 1, pub: 2, pubsub: 3}
+    access: "{{ (item.access == 'allow') | ternary(1,0) }}"  
+    actionItem: "{{ actionList[item.action] }}"
+    topic: "{{ item.topic }}"
+#  debug: msg="LOOP Topic {{ item.topic }} Access {{ access }} Action {{ action }}" 
+  #ansible.mysql.mysql_query:
+  ansible.mariadb.mariadb_query:
+    login_db: "{{ dbname }}"
+    login_host: "{{ dbhost }}"
+    login_password: "{{ dbpasswd }}"
+    login_port: "{{ dbport }}"
+    login_user: "{{ dbuser }}"
+    query:
+      - INSERT INTO mqtt_acl (`allow`, `username`, `clientid`, `access`, `topic`) VALUES ({{ access }}, "{{ clientid }}", "{{ clientid }}", {{ actionItem }}, "{{ topic }}")
+    single_transaction: yes
+  with_items: "{{ lookup('file', policy) | replace('$CLIENTID',clientid) | from_json }}"

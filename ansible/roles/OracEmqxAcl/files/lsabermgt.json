@@ -1,0 +1,22 @@
+[
+	{
+	  "topic": "GRP/saber/TPC/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "GRP/saber/TWIN/RES",
+	  "action": "sub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "GRP/saber/TWIN/GET",
+	  "action": "pub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "GRP/saber/TWIN/SET",
+	  "action": "pub",
+	  "access": "allow"
+	}
+]

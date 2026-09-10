@@ -1,0 +1,17 @@
+[
+	{
+	  "topic": "GRP/ALL/TPC/#",
+	  "action": "sub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "GRP/ALL/LOG",
+	  "action": "pub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "TNG/$CLIENTID/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	}
+]

@@ -1,0 +1,18 @@
+[	
+	{
+	  "clientid": "mbp",
+	  "topic": "GRP/ALL/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "FOO/#",
+	  "action": "sub",
+	  "access": "deny"
+	},
+	{
+	  "topic": "FOO/#",
+	  "action": "pub",
+	  "access": "deny"
+	}
+]
