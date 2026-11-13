@@ -13,5 +13,15 @@
 	  "topic": "home/display",
 	  "action": "pubsub",
 	  "access": "allow"
-	}
+	},
+	{
+	  "topic": "GRP/display/TPC/#",
+	  "action": "pubsub",
+	  "access": "allow"
+	}, 
+	{
+	  "topic": "TNG/+/TPC/PONG",
+	  "action": "sub",
+	  "access": "allow"
+	  }
 ]

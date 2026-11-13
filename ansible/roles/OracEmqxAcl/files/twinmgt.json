@@ -10,6 +10,16 @@
 	  "access": "allow"
 	},
 	{
+	  "topic": "TNG/+/STATE/GET",
+	  "action": "pub",
+	  "access": "allow"
+	},
+	{
+	  "topic": "TNG/+/STATE/SET",
+	  "action": "pub",
+	  "access": "allow"
+	},
+	{
 	  "topic": "TNG/+/TWIN/#",
 	  "action": "pubsub",
 	  "access": "allow"

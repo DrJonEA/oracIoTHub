@@ -8,5 +8,10 @@
 	  "topic": "drjonea/sensor/cosmic/$CLIENTID",
 	  "action": "pub",
 	  "access": "allow"
+	},
+	{
+	  "topic": "GRP/display/TPC/#",
+	  "action": "sub",
+	  "access": "allow"
 	}
 ]

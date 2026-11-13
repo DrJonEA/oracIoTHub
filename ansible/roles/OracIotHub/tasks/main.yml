@@ -271,5 +271,6 @@
     project_name: "{{ (OracProject ~ '-' ~ OracRelease) | lower | replace('.', '_') }}"
     build: always
     state: present
+    remove_orphans: true
 
     

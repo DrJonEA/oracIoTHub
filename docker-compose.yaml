@@ -1,5 +1,3 @@
-version: '3'
-
 services:
   emqx1:
 #    image: emqx/emqx:latest
@@ -19,7 +17,7 @@ services:
       - "EMQX_auth__mysql__timeout=10s"
       - "EMQX_auth__mysql__password_hash=sha256"
       - "EMQX_ACL_NOMATCH=deny"
-      - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or username = '$all' or clientid = '%c'"
+      - "EMQX_auth__mysql__acl_query=select allow, ipaddr, username, clientid, access, topic from mqtt_acl where ipaddr = '%a' or username = '%u' or clientid = '%c'"
       - "EMQX_dashboard__default_user__password=${ENQXPasswd}"   
     networks:
       proxy-bridge:
@@ -51,8 +49,9 @@ services:
       context: ./TwinThingPyMQTT/
       dockerfile: Dockerfile
     environment:
-      - "MQTT_USER=${MQTTUser}"
-      - "MQTT_PASSWD=${MQTTPasswd}"
+      - "MQTT_USER=${MQTTTwinMgrUser}"
+      - "MQTT_PASSWD=${MQTTTwinMgrPasswd}"
+      - "LOGLEVEL=${LOGLEVEL:-INFO}"
       - "MQTT_HOST=${MQTTServ}"
       - "MQTT_PORT=${MQTTPort}"
       - "TWIN_DB_USER=${OracDBUser}"
