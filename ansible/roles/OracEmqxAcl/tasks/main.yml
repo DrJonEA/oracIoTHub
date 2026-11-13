@@ -48,13 +48,13 @@
 
 - name: Use supplied or stored MQTT password
   ansible.builtin.set_fact:
-    mqtt_passwd: "{{ passwd | default(mqtt_password_lookup.query_result[0][0].shadow | default(''), true) }}"
+    mqtt_passwd: "{{ passwd | default(mqtt_password_lookup.query_result[0][0].shadow | default('', true), true) }}"
   no_log: true
 
 - name: Generate MQTT password when none exists
   ansible.builtin.set_fact:
     mqtt_passwd: "{{ lookup('password', '/dev/null length=15 chars=ascii_letters,digits') }}"
-  when: mqtt_passwd | length == 0
+  when: mqtt_passwd is none or mqtt_passwd | string | length == 0
   no_log: true
 
 - name: Remember MQTT password for Compose environment
