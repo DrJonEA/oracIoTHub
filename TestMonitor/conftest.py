@@ -226,10 +226,10 @@ def mqtt_client(mqtt_config, request):
     skipped_count = len(stats.get("skipped", []))
     failed_tests = _collect_failed_test_names(request.session)
 
-    log_topic = "GRP/ALL/LOG"
+    log_topic = "GRP/ALL/TPC/LOG"
     payload = {
         "source": client_id,
-        "service": "monitor",
+        "service": "oracIoTHub.monitor",
         "sourceTS": int(time.time()),
         "level": "info",
         "msg": "Passed: %d | Skipped: %d | Failed: %d "
@@ -253,7 +253,7 @@ def mqtt_client(mqtt_config, request):
 @pytest.fixture(scope="session")
 def test_topic_root(mqtt_config):
     return os.environ.get(
-        "MQTT_TEST_TOPIC_ROOT", f"TNG/monitor/{mqtt_config['client_id_prefix']}"
+        "MQTT_TEST_TOPIC_ROOT", f"TNG/monitor"
     )
     
     

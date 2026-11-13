@@ -77,7 +77,7 @@ def test_retained_message_delivery(mqtt_client, test_topic_root):
 
     msg = mqtt_client.bus.wait_for(topic, timeout=5)
     assert msg is not None, "retained message was not delivered on subscribe"
-    assert msg.retain is True
+    assert msg.retain == 1, f"expected retained message flag to be 1, got {msg.retain!r}"
     assert msg.payload.decode() == payload
 
     # clean up: clear the retained message so it doesn't linger forever
